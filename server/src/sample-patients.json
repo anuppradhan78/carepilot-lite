@@ -1,0 +1,5 @@
+[
+  { "PatientID": "P001", "Name": "John Doe", "Age": 52, "Gender": "Male", "Condition": "Type 2 Diabetes", "DiagnosisDate": "2020-03-15", "BloodGlucoseLevel": "180 mg/dL", "HbA1c": "7.8%", "Medications": "Metformin 500mg twice daily", "Notes": "Regular follow-up every 3 months. Diet control advised." },
+  { "PatientID": "P002", "Name": "Jane Smith", "Age": 65, "Gender": "Female", "Condition": "Hypertension", "DiagnosisDate": "2018-07-22", "BloodPressure": "150/95 mmHg", "Medications": "Lisinopril 10mg daily", "Notes": "Monitor BP weekly. Low-sodium diet recommended." },
+  { "PatientID": "P003", "Name": "Michael Brown", "Age": 47, "Gender": "Male", "Conditions": [ { "Condition": "Type 2 Diabetes", "DiagnosisDate": "2021-11-10" }, { "Condition": "Hypertension", "DiagnosisDate": "2022-01-05" } ], "BloodGlucoseLevel": "165 mg/dL", "HbA1c": "7.2%", "BloodPressure": "140/90 mmHg", "Medications": "Metformin 1000mg daily, Amlodipine 5mg daily", "Notes": "Exercise plan initiated. Next visit in 2 months." }
+]

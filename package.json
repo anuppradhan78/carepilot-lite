@@ -1,0 +1,24 @@
+{
+  "name": "carepilot-lite",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "npm run -w server dev & npm run -w client dev",
+    "build": "npm -w server run build && npm -w client run build",
+    "start": "npm -w server start",
+    "test": "npm run test:validation && npm run test:logic",
+    "test:validation": "node test-suite.js",
+    "test:api": "node test-api.js",
+    "test:logic": "node test-suite.js",
+    "test:all": "npm run build && npm run test:validation && npm run test:api"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
+    "@types/node": "^24.9.2"
+  }
+}
