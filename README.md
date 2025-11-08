@@ -97,6 +97,273 @@ npm run build
 npm start
 ```
 
+## Version Control
+
+### Cloning the Repository
+
+If you're cloning this repository from GitHub:
+
+```bash
+git clone https://github.com/[username]/carepilot-lite.git
+cd carepilot-lite
+npm install
+```
+
+For SSH:
+```bash
+git clone git@github.com:[username]/carepilot-lite.git
+cd carepilot-lite
+npm install
+```
+
+### Development Workflow
+
+1. **Make changes** to your code in the appropriate workspace (client, server, or shared)
+
+2. **Test locally** to ensure your changes work:
+   ```bash
+   npm test
+   npm run build
+   ```
+
+3. **Stage and commit** your changes:
+   ```bash
+   git add .
+   git commit -m "Description of changes"
+   ```
+
+4. **Push to GitHub**:
+   ```bash
+   git push origin main
+   ```
+
+### Branch Strategy
+
+This project uses a simple main branch workflow suitable for POC development:
+
+- **main**: The primary branch containing stable code
+- All changes are committed directly to main or via short-lived feature branches
+- For collaborative development, consider creating feature branches:
+  ```bash
+  git checkout -b feature/your-feature-name
+  # Make changes and commit
+  git push origin feature/your-feature-name
+  # Create pull request on GitHub
+  ```
+
+### Common Git Commands
+
+```bash
+# Check repository status
+git status
+
+# View commit history
+git log --oneline
+
+# Pull latest changes
+git pull origin main
+
+# Create a new branch
+git checkout -b branch-name
+
+# Switch branches
+git checkout branch-name
+
+# View all branches
+git branch -a
+```
+
+## GitHub Repository Setup
+
+If you want to push this project to GitHub, follow these instructions to create and connect a remote repository.
+
+### Step 1: Create a GitHub Repository
+
+1. Go to [GitHub](https://github.com) and sign in to your account
+2. Click the **+** icon in the top-right corner and select **New repository**
+3. Configure your repository:
+   - **Repository name**: `carepilot-lite` (or your preferred name)
+   - **Description**: "Clinical decision support POC for patient risk assessment"
+   - **Visibility**: Choose **Private** (recommended for POC) or **Public**
+   - **DO NOT** initialize with README, .gitignore, or license (we already have these)
+4. Click **Create repository**
+
+### Step 2: Add GitHub Remote to Local Repository
+
+After creating the repository on GitHub, you'll see a page with setup instructions. Choose one of the following methods:
+
+#### Option A: HTTPS (Recommended for beginners)
+
+HTTPS is simpler to set up and works well with Personal Access Tokens (PAT).
+
+```bash
+# Add the remote repository
+git remote add origin https://github.com/YOUR_USERNAME/carepilot-lite.git
+
+# Verify the remote was added
+git remote -v
+
+# Push your code to GitHub
+git push -u origin main
+```
+
+**Authentication**: When prompted for credentials, use your GitHub username and a Personal Access Token (not your password). To create a PAT:
+1. Go to GitHub Settings → Developer settings → Personal access tokens → Tokens (classic)
+2. Click "Generate new token (classic)"
+3. Give it a name, select `repo` scope, and generate
+4. Copy the token and use it as your password when pushing
+
+#### Option B: SSH (Recommended for frequent use)
+
+SSH is more convenient for regular use as it doesn't require entering credentials each time.
+
+**First-time SSH setup:**
+
+1. Check if you have an SSH key:
+   ```bash
+   ls -la ~/.ssh
+   ```
+
+2. If you don't have `id_rsa.pub` or `id_ed25519.pub`, generate a new SSH key:
+   ```bash
+   ssh-keygen -t ed25519 -C "your_email@example.com"
+   ```
+   Press Enter to accept the default file location, and optionally set a passphrase.
+
+3. Add your SSH key to the ssh-agent:
+   ```bash
+   # Start the ssh-agent
+   eval "$(ssh-agent -s)"
+   
+   # Add your SSH private key
+   ssh-add ~/.ssh/id_ed25519
+   ```
+
+4. Copy your public key:
+   ```bash
+   cat ~/.ssh/id_ed25519.pub
+   ```
+
+5. Add the SSH key to your GitHub account:
+   - Go to GitHub Settings → SSH and GPG keys → New SSH key
+   - Paste your public key and save
+
+**Connect repository using SSH:**
+
+```bash
+# Add the remote repository
+git remote add origin git@github.com:YOUR_USERNAME/carepilot-lite.git
+
+# Verify the remote was added
+git remote -v
+
+# Push your code to GitHub
+git push -u origin main
+```
+
+### Step 3: Verify the Push
+
+1. Refresh your GitHub repository page
+2. You should see all your project files
+3. The README.md should display on the repository homepage
+4. Verify that `node_modules` and `.env` files are NOT present (they should be ignored)
+
+### Step 4: Subsequent Pushes
+
+After the initial setup, pushing changes is simple:
+
+```bash
+# Make your changes
+git add .
+git commit -m "Your commit message"
+git push origin main
+```
+
+### Troubleshooting
+
+#### Problem: Remote already exists
+
+If you see "remote origin already exists":
+```bash
+# Remove the existing remote
+git remote remove origin
+
+# Add the correct remote
+git remote add origin YOUR_GITHUB_URL
+```
+
+#### Problem: Authentication failed (HTTPS)
+
+- Ensure you're using a Personal Access Token, not your GitHub password
+- Verify the token has `repo` scope permissions
+- Check that your token hasn't expired
+
+#### Problem: Permission denied (SSH)
+
+- Verify your SSH key is added to GitHub: `ssh -T git@github.com`
+- Ensure ssh-agent is running: `eval "$(ssh-agent -s)"`
+- Add your key to the agent: `ssh-add ~/.ssh/id_ed25519`
+
+#### Problem: Push rejected
+
+If the remote has changes you don't have locally:
+```bash
+# Pull the changes first
+git pull origin main --rebase
+
+# Then push
+git push origin main
+```
+
+#### Problem: Large files rejected
+
+If you accidentally tried to commit large files:
+```bash
+# Remove from staging
+git rm --cached path/to/large/file
+
+# Add to .gitignore
+echo "path/to/large/file" >> .gitignore
+
+# Commit the change
+git add .gitignore
+git commit -m "Remove large file and update .gitignore"
+```
+
+### Changing Remote URL
+
+If you need to switch between HTTPS and SSH:
+
+```bash
+# View current remote
+git remote -v
+
+# Change to HTTPS
+git remote set-url origin https://github.com/YOUR_USERNAME/carepilot-lite.git
+
+# Change to SSH
+git remote set-url origin git@github.com:YOUR_USERNAME/carepilot-lite.git
+```
+
+### Collaborating with Others
+
+If you want others to contribute to your repository:
+
+1. **Add collaborators** (for private repos):
+   - Go to repository Settings → Collaborators
+   - Add GitHub usernames
+
+2. **Use Pull Requests**:
+   - Collaborators create feature branches
+   - Push branches to GitHub
+   - Open Pull Requests for review
+   - Merge after approval
+
+3. **Enable branch protection** (optional):
+   - Go to Settings → Branches → Add rule
+   - Protect the `main` branch
+   - Require pull request reviews before merging
+
 ## Usage
 
 ### Web Interface
