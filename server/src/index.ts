@@ -1,3 +1,21 @@
+/**
+ * CAREPILOT LITE - EXPRESS SERVER
+ * 
+ * This is the main server file that handles HTTP requests for patient risk assessment
+ * and care plan generation. It provides a REST API for the frontend client.
+ * 
+ * Key Features:
+ * - Patient data validation using Zod schemas
+ * - Risk assessment for diabetes and hypertension
+ * - Evidence-based care plan generation
+ * - Optional LLM enhancement for natural language summaries
+ * - Comprehensive error handling and validation feedback
+ * 
+ * API Endpoints:
+ * - GET  /health - Health check endpoint
+ * - POST /api/assess - Assess patients and generate care plans
+ */
+
 import express from "express";
 import cors from "cors";
 import * as dotenv from "dotenv";
@@ -14,15 +32,29 @@ import {
 import { createLLMSummary } from "./llm";
 import { assessRisk, buildCarePlan } from "./logic";
 
+// Load environment variables from .env file
 dotenv.config();
 
+// Server configuration
 const PORT = process.env.PORT ? Number(process.env.PORT) : 5050;
 
+// Initialize Express application
 const app = express();
+
+// Enable CORS for cross-origin requests from the frontend
 app.use(cors());
+
+// Parse JSON request bodies with a 1MB size limit
 app.use(express.json({ limit: "1mb" }));
 
-// Enhanced error handling middleware
+// ============================================================================
+// ERROR HANDLING MIDDLEWARE
+// ============================================================================
+
+/**
+ * Global error handling middleware.
+ * Catches any unhandled errors and returns a standardized error response.
+ */
 app.use((error: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error("Server error:", error);
   
@@ -34,7 +66,16 @@ app.use((error: any, req: express.Request, res: express.Response, next: express.
   res.status(500).json(apiError);
 });
 
-// Simple request validation helper for POC
+// ============================================================================
+// VALIDATION HELPER FUNCTIONS
+// ============================================================================
+
+/**
+ * Converts Zod validation errors into a user-friendly format.
+ * 
+ * @param error - The ZodError object from failed validation
+ * @returns Array of ValidationError objects with field paths and messages
+ */
 function formatZodError(error: ZodError): ValidationError[] {
   return error.errors.map(err => ({
     field: err.path.join('.'),
@@ -43,7 +84,14 @@ function formatZodError(error: ZodError): ValidationError[] {
   }));
 }
 
-// Simple input validation middleware for POC
+/**
+ * Middleware to validate that the request body is a non-empty array.
+ * Performs basic structural validation before Zod schema validation.
+ * 
+ * @param req - Express request object
+ * @param res - Express response object
+ * @param next - Express next function
+ */
 function validateRequestBody(req: express.Request, res: express.Response, next: express.NextFunction) {
   // Check if body exists
   if (!req.body) {
@@ -85,6 +133,24 @@ function validateRequestBody(req: express.Request, res: express.Response, next: 
   next();
 }
 
+// ============================================================================
+// API ENDPOINTS
+// ============================================================================
+
+/**
+ * Health check endpoint.
+ * Returns server status and configuration information.
+ * 
+ * GET /health
+ * 
+ * Response:
+ * {
+ *   ok: true,
+ *   timestamp: "2024-01-15T10:30:00.000Z",
+ *   version: "1.0.0",
+ *   llm_available: true
+ * }
+ */
 app.get("/health", (_req, res) => {
   res.json({ 
     ok: true, 
@@ -94,9 +160,32 @@ app.get("/health", (_req, res) => {
   });
 });
 
+/**
+ * Patient assessment endpoint.
+ * Validates patient data, performs risk assessment, and generates care plans.
+ * 
+ * POST /api/assess
+ * 
+ * Request Body: Array of patient objects (see SimplePatient type)
+ * 
+ * Response:
+ * {
+ *   results: PatientWithAssessment[],  // Array of patients with risk and care plan
+ *   llm: boolean,                       // Whether LLM enhancement was used
+ *   timestamp: string,                  // ISO timestamp
+ *   processed_count: number             // Number of patients processed
+ * }
+ * 
+ * Error Response (400/500):
+ * {
+ *   error: string,                      // Error message
+ *   details: ValidationError[],         // Detailed validation errors
+ *   timestamp: string                   // ISO timestamp
+ * }
+ */
 app.post("/api/assess", validateRequestBody, async (req, res) => {
   try {
-    // Validate patient data with enhanced error reporting
+    // Step 1: Validate patient data using Zod schema
     const validationResult = PatientsArraySchema.safeParse(req.body);
     
     if (!validationResult.success) {
@@ -112,12 +201,17 @@ app.post("/api/assess", validateRequestBody, async (req, res) => {
     const patients = validationResult.data as SimplePatient[];
     const results: PatientWithAssessment[] = [];
 
-    // Process each patient with individual error handling
+    // Step 2: Process each patient individually with error handling
     for (let i = 0; i < patients.length; i++) {
       const patient = patients[i];
       try {
+        // Assess clinical risk based on vitals and lab values
         const risk: RiskAssessment = assessRisk(patient);
+        
+        // Generate evidence-based care plan recommendations
         const carePlan: CarePlan = buildCarePlan(patient, risk);
+        
+        // Combine patient data with assessment results
         results.push({ ...patient, risk, carePlan });
       } catch (processingError: any) {
         console.error(`Error processing patient ${patient.PatientID}:`, processingError);
@@ -134,7 +228,7 @@ app.post("/api/assess", validateRequestBody, async (req, res) => {
       }
     }
 
-    // Optional LLM augmentation with error handling
+    // Step 3: Optional LLM enhancement for natural language summaries
     const wantLLM = Boolean(process.env.OPENAI_API_KEY);
     if (wantLLM) {
       for (const result of results) {
@@ -150,6 +244,7 @@ app.post("/api/assess", validateRequestBody, async (req, res) => {
       }
     }
 
+    // Step 4: Return successful response with all assessment results
     res.json({ 
       results, 
       llm: wantLLM,
@@ -171,7 +266,14 @@ app.post("/api/assess", validateRequestBody, async (req, res) => {
   }
 });
 
-// 404 handler
+// ============================================================================
+// 404 HANDLER
+// ============================================================================
+
+/**
+ * Catch-all handler for undefined routes.
+ * Returns a 404 error with the requested endpoint information.
+ */
 app.use((req, res) => {
   const apiError: ApiError = {
     error: `Endpoint not found: ${req.method} ${req.path}`,
@@ -180,6 +282,14 @@ app.use((req, res) => {
   res.status(404).json(apiError);
 });
 
+// ============================================================================
+// SERVER STARTUP
+// ============================================================================
+
+/**
+ * Start the Express server and listen for incoming requests.
+ * Logs server status and configuration on startup.
+ */
 app.listen(PORT, () => {
   console.log(`CarePilot server running on http://localhost:${PORT}`);
   console.log(`LLM integration: ${Boolean(process.env.OPENAI_API_KEY) ? 'ENABLED' : 'DISABLED'}`);
